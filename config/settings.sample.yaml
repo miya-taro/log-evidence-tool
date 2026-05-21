@@ -1,0 +1,30 @@
+# hosts に 1 件以上を指定（単一ホストも配列で書く）
+hosts:
+  - name: host01
+    address: 192.168.1.10
+    port: 22
+    user: testuser
+    key: C:\keys\id_rsa
+  # - name: host02
+  #   address: 192.168.1.11
+  #   port: 22
+  #   user: testuser
+  #   key: C:\keys\id_rsa
+
+logs:
+  - remote_path: /var/log/app.log
+    timestamp_format: "%Y-%m-%d %H:%M:%S"
+  - remote_path: /var/log/system.log
+    timestamp_format: "%Y/%m/%d %H:%M:%S"
+
+time:
+  buffer_seconds: 60
+
+output:
+  root: C:\evidence
+  save_raw: true
+  save_unparsed: true
+
+connection:
+  timeout: 10
+  retry: 3

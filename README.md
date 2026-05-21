@@ -1,0 +1,116 @@
+# ログ収集・時間抽出ツール
+
+Linux 実機のログを、Windows ホスト上から **1 コマンド** で取得し、試験時間帯の行だけを抽出・保存するツールです。試験エビデンス取得を主目的としています。
+
+## 機能
+
+- `start` / `stop` による試験時間帯の記録とログ取得
+- `range` による期間指定での取得
+- SSH/SFTP（公開鍵認証）でのログ取得
+- 設定ファイルで複数ホスト・複数ログに対応
+- 時間範囲抽出（`timestamp_format` / `timestamp_formats`）
+- 時刻ズレバッファ（`time.buffer_seconds`）
+- リモートファイルの存在事前確認
+- 生ログ（`.raw`）・unparsed（`.unparsed`）の分離保存
+- 実行サマリログ（`run_YYYYMMDD_HHMMSS.log`）
+
+## 必要条件
+
+- Windows 10/11
+- Python 3.10+
+- 対象 Linux への SSH 接続（公開鍵）
+- 依存パッケージ: `paramiko`, `PyYAML`（`requirements.txt` 参照）
+
+## セットアップ
+
+```powershell
+git clone <リポジトリURL>
+cd log
+pip install -r requirements.txt
+copy config\settings.sample.yaml config\settings.yaml
+```
+
+`config/settings.yaml` を編集します（**Git 管理外**。秘密鍵パスを含むため）。
+
+| 項目 | 説明 |
+|---|---|
+| `hosts[]` | 接続先（1 台でも配列で指定） |
+| `logs[]` | リモートログパスと時刻形式 |
+| `output.root` | エビデンスの出力先ルート |
+| `time.buffer_seconds` | 指定期間の前後に加える秒数 |
+
+## 使い方
+
+**プロジェクトルート** をカレントディレクトリにして実行します。
+
+```powershell
+# 試験開始（開始時刻を記録）
+python src/main.py start
+
+# 試験終了（記録時刻〜現在まで取得・抽出）
+python src/main.py stop
+
+# 期間を直接指定
+python src/main.py range --from "2026-05-21 19:00:00" --to "2026-05-21 19:30:00"
+```
+
+- 設定ファイルは常に `config/settings.yaml`（CLI では変更不可）
+- `stop` 実行後は成否にかかわらず `start` の記録は消えます。同じ期間の再取得は `range` を使用
+
+## 出力先
+
+`output.root` 以下に自動生成されます（ルートのみ設定で変更可能）。
+
+```
+{output.root}/
+  {実行時刻 YYYYMMDD_HHMMSS}/
+    {ホスト名}/
+      {リモートパス由来のファイル名}   # 例: var_log_app.log
+      {ファイル名}.raw                 # save_raw: true
+      {ファイル名}.unparsed            # save_unparsed: true
+  run_{実行時刻}.log
+```
+
+## WSL での試験
+
+Linux 実機の代わりに WSL を使った動作確認が可能です。
+
+```bash
+# WSL ターミナルで 1 回実行（sudo パスワードが必要）
+bash /mnt/c/Users/<Windowsユーザ>/Documents/work/log/scripts/setup_wsl_test.sh
+```
+
+Windows 側で `config/settings.yaml` の `address` を `wsl hostname -I` の IP、`user` を `wsl whoami` の結果に合わせ、秘密鍵を `key` に指定して `range` を実行します。
+
+## テスト
+
+```powershell
+pip install pytest
+python -m pytest tests/ -v
+```
+
+時間抽出は SSH 不要の単体テスト、CLI は `tests/test_smoke_cli.py` で検証します。
+
+## プロジェクト構成
+
+```
+log/
+├── src/                 # アプリケーション本体
+├── config/
+│   ├── settings.sample.yaml
+│   └── settings.yaml    # 要作成（git 管理外）
+├── tests/
+├── scripts/             # WSL 試験用セットアップ等
+├── requirements.txt
+└── log_evidence_tool_requirements_v2.md
+```
+
+## 仕様書
+
+詳細な要求仕様は [log_evidence_tool_requirements_v2.md](log_evidence_tool_requirements_v2.md)（v3.1）を参照してください。
+
+## 注意事項
+
+- 時間抽出は行単位ですが、SFTP では **対象ファイルを先頭から全行読み込み** ます（100MB 超で警告）
+- PC と実機の時刻は **JST 同士** を前提とし、タイムゾーン変換は行いません
+- マルチラインログ・gzip・ローテーション済みログは未対応

@@ -1,0 +1,48 @@
+---
+description: Project-specific context for api-test-generator
+alwaysApply: true
+---
+
+# プロジェクトコンテキスト
+
+## 目的
+
+REST API 試験書（Excel）を JSON テストケース定義から半自動生成する。
+
+```
+入力: data/testcases/*.json（§4 スキーマ準拠）
+  ↓
+出力: .xlsx（§3 の Excel 構成に準拠）
+```
+
+## 仕様書
+
+**全仕様は `docs/spec_v2.md` を確認すること。**
+
+- §3: Excel 構成（詳細シート・補助シート）
+- §4: テストケース JSON スキーマ（TestCase v2）
+- §5: 観点カタログ（category / subcategory の許容値）
+- §6: 命名規則（テストケース ID・補助シート ID）
+- §7: Auth 変換テーブル（auth.type × token_scenario → ReqHeader 文字列）
+
+## 主要ファイルと責務
+
+| ファイル | 責務 |
+|----------|------|
+| `src/main.py` | エントリポイント |
+| `src/excel_writer.py` | Excel 生成（openpyxl）。詳細シート・補助シート |
+| `src/constants.py` | プロジェクト全定数。マジックナンバーはここに集約 |
+| `src/models.py` | TypedDict 定義（TestCase / ReqBodyEntry 等） |
+| `src/test_runner.py` | 生成した試験書を実際に HTTP 実行する runner |
+| `src/openapi_parser.py` | OpenAPI → テストケース JSON 生成 |
+| `docs/spec_v2.md` | 仕様書（確定版） |
+| `data/testcases/` | エンドポイントごとのテストケース JSON |
+| `data/bodies/` | ReqBody / ResBody / QueryParam の補助データ JSON |
+| `config/runner_config.json` | test_runner の実行設定 |
+
+## 実装上の注意
+
+- `depends_on` は機械向けフィールドのため **Excel には出力しない**（§3.2）。
+- 補助シート（ReqBody / ResBody / QueryParam）の表原点は `constants.py` の `AUXILIARY_TABLE_START_ROW` / `AUXILIARY_TABLE_START_COL` で制御する（既定 B2）。
+- 変更前に必ず **`docs/spec_v2.md` の該当セクション**を確認すること。
+- 命名は **§6 の規則**に従うこと。

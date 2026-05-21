@@ -1,0 +1,18 @@
+# 運用設定（秘密鍵パス・接続先を含む）
+config/settings.yaml
+config/settings.wsl.yaml
+config/.collect_state
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# 試験エビデンス出力
+evidence/
+
+# SSH 鍵（ローカル試験用）
+*.pem

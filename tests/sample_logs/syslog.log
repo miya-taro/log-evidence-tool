@@ -1,0 +1,5 @@
+May 21 18:59:59 INFO  before range
+May 21 19:00:00 INFO  syslog start boundary
+May 21 19:15:00 DEBUG inside syslog
+May 21 19:30:00 INFO  syslog end boundary
+May 21 19:30:01 ERROR after range

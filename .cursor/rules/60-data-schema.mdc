@@ -1,0 +1,58 @@
+---
+description: JSON data and config file conventions for api-test-generator
+globs:
+  - "data/**/*.json"
+  - "config/**/*.json"
+alwaysApply: false
+---
+
+# データ・設定ファイル規約
+
+## テストケース JSON（`data/testcases/*.json`）
+
+- **§4 スキーマ（TestCase v2）**に従う（`docs/spec_v2.md` §4 参照）。
+- 必須フィールド: `id` / `endpoint` / `category` / `subcategory` / `preconditions` / `depends_on` / `auth` / `request` / `expected`
+- `depends_on` は必須だが値は空配列 `[]` でよい。
+- `inline_query` と `query_key` は排他（両方同時に指定しない）。
+
+### テストケース ID 命名規則（§6）
+
+```
+{リソース}_{操作}_{カテゴリ略称}_{3桁連番}
+例: USR_CREATE_BND_002
+```
+
+| カテゴリ | 略称 |
+|----------|------|
+| Normal | NRM |
+| Error | ERR |
+| Boundary | BND |
+| Auth | AUT |
+| Contract | CTR |
+
+## 補助データ JSON（`data/bodies/*.json`）
+
+- `req_bodies.json` : `ReqBodyEntry[]`（`id` + `body` のリスト）
+- `res_bodies.json` : `ResBodyEntry[]`（`id` + `body` のリスト）
+- `query_params.json`: `QueryParamEntry[]`（`id` + `query` のリスト）
+- ID は §6 命名規則に従う（例: `USR_CREATE_REQ_NORMAL_01`）。
+- `body` / `query` の値はネスト dict でよい（Excel 出力時にドット記法でフラット化される）。
+
+## 設定ファイル（`config/runner_config.json`）
+
+6 キー固定構成。不明なキーは追加しない。
+
+```json
+{
+  "base_url": "http://localhost:8000",
+  "auth": {
+    "login_endpoint": "/auth/login",
+    "email": "...",
+    "password": "..."
+  },
+  "timeout_seconds": 10,
+  "excel_path": "output_final.xlsx",
+  "testcases_dir": "data/testcases",
+  "bodies_dir": "data/bodies"
+}
+```

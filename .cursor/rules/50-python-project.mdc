@@ -1,0 +1,42 @@
+---
+description: Python coding conventions for api-test-generator
+globs:
+  - "src/**/*.py"
+  - "tests/**/*.py"
+alwaysApply: false
+---
+
+# Python プロジェクト規約
+
+## 型・docstring
+
+- 公開関数・メソッドには必ず **docstring** を書く。
+- すべての引数と戻り値に **型ヒント**を付ける。
+- 新しい型定義は `src/models.py` の **TypedDict** として追加する。`Any` の使用は最小限にする。
+
+## 定数
+
+- マジックナンバー・重複文字列は `src/constants.py` に定数として切り出す。
+- 定数名はすべて大文字スネークケース（例: `AUXILIARY_TABLE_START_ROW`）。
+
+## Excel 出力（excel_writer.py）
+
+- 行・列のインデックスはすべて 1-based（openpyxl の仕様に合わせる）。
+- 補助シート関連を変更する前に `_write_aux_sheet_hierarchical_header` の引数・戻り値（`leaf_row`, `last_col`）の意味を確認すること。
+- `_apply_sheet_style` は詳細シート専用。補助シートでは `_apply_auxiliary_sheet_style` を使う。
+
+## テスト
+
+- テストは `tests/` 配下に pytest で記述する。
+- `conftest.py` の `make_testcase` ヘルパを使って TestCase フィクスチャを生成する。
+- `tests/test_excel_writer.py` が主テスト。`tests/test_openapi_parser.py` は現在一部失敗中（`_gen_normal_cases` 未実装）のため、pytest 全通し確認は `test_excel_writer.py` 単体を基準とする。
+- マージ範囲・データ開始行・罫線のテストには `ws.merged_cells.ranges` / `cell.border.left.style` を使う。
+
+## ファイル別注意事項
+
+| ファイル | 注意 |
+|----------|------|
+| `src/constants.py` | 追加のみ可。既存定数の値を変えると他への波及が大きい |
+| `src/models.py` | TypedDict フィールドの追加は後方互換（`NotRequired` を使う） |
+| `src/excel_writer.py` | 詳細シート関数と補助シート関数を混在させない |
+| `tests/conftest.py` | `make_testcase` シグネチャを変えるときは全テストへの影響を確認する |
