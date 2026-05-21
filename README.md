@@ -119,7 +119,38 @@ log/
 
 ローカルでは `main` ブランチに初回コミット済みです。GitHub 上にリポジトリを作成して push します。
 
-### 1. GitHub でリポジトリ作成
+### GitHub CLI（推奨）
+
+```powershell
+cd C:\Users\RTR-L\Documents\work\log
+gh auth login
+gh repo create log-evidence-tool --public --source=. --remote=origin --push
+```
+
+#### `gh` が見つからない場合
+
+インストール直後は **ターミナルを閉じて開き直す**。それでもダメなら次を実行する。
+
+```powershell
+# 現在のセッションだけ
+$env:Path += ";C:\Program Files\GitHub CLI"
+gh version
+
+# ユーザー PATH に恒久追加（1 回だけ）
+[Environment]::SetEnvironmentVariable(
+  "Path",
+  [Environment]::GetEnvironmentVariable("Path", "User") + ";C:\Program Files\GitHub CLI",
+  "User"
+)
+```
+
+フルパスでも可:
+
+```powershell
+& "C:\Program Files\GitHub CLI\gh.exe" auth login
+```
+
+### 1. GitHub でリポジトリ作成（Web の場合）
 
 1. [GitHub New repository](https://github.com/new) を開く
 2. Repository name 例: `log-evidence-tool`
