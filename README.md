@@ -114,3 +114,44 @@ log/
 - 時間抽出は行単位ですが、SFTP では **対象ファイルを先頭から全行読み込み** ます（100MB 超で警告）
 - PC と実機の時刻は **JST 同士** を前提とし、タイムゾーン変換は行いません
 - マルチラインログ・gzip・ローテーション済みログは未対応
+
+## GitHub への登録
+
+ローカルでは `main` ブランチに初回コミット済みです。GitHub 上にリポジトリを作成して push します。
+
+### 1. GitHub でリポジトリ作成
+
+1. [GitHub New repository](https://github.com/new) を開く
+2. Repository name 例: `log-evidence-tool`
+3. **README / .gitignore は追加しない**（ローカルに既にあるため）
+4. Create repository
+
+### 2. push（初回）
+
+```powershell
+cd C:\Users\RTR-L\Documents\work\log
+
+# 未設定なら一度だけ（ユーザ名・メールは自分のものに変更）
+git config user.name "Your Name"
+git config user.email "you@example.com"
+
+git remote add origin https://github.com/<ユーザ名>/log-evidence-tool.git
+git push -u origin main
+```
+
+SSH で push する場合:
+
+```powershell
+git remote add origin git@github.com:<ユーザ名>/log-evidence-tool.git
+git push -u origin main
+```
+
+### Git 管理外のファイル
+
+| ファイル | 理由 |
+|---|---|
+| `config/settings.yaml` | 秘密鍵パス・接続先 |
+| `config/.collect_state` | start 実行時の状態 |
+| `evidence/` | 取得したエビデンス |
+
+クローン後は `copy config\settings.sample.yaml config\settings.yaml` で設定を作成してください。
