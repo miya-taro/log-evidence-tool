@@ -38,6 +38,101 @@ copy config\settings.sample.yaml config\settings.yaml
 | `logs[]` | リモートログパスと時刻形式 |
 | `output.root` | エビデンスの出力先ルート |
 | `time.buffer_seconds` | 指定期間の前後に加える秒数 |
+| `hosts[].key` | Windows 上の **秘密鍵** ファイルパス（`.pem` や `id_ed25519` など） |
+
+## SSH 公開鍵の作成と確認
+
+本ツールは **公開鍵認証のみ** 対応します（パスワード入力なし）。Windows 側に鍵ペアを用意し、Linux 実機の `~/.ssh/authorized_keys` に公開鍵を登録してください。
+
+### 1. 鍵ペアの作成（Windows）
+
+PowerShell で実行します。既に鍵がある場合はスキップして、次の「鍵の確認」へ進んでください。
+
+```powershell
+# .ssh フォルダが無い場合
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh"
+
+# Ed25519 推奨（パスフレーズなしの例。運用ではパスフレーズ付きを検討）
+ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\id_ed25519" -N '""'
+```
+
+作成されるファイル:
+
+| ファイル | 扱い |
+|---|---|
+| `C:\Users\<ユーザ>\.ssh\id_ed25519` | **秘密鍵** → `settings.yaml` の `hosts[].key` に指定 |
+| `C:\Users\<ユーザ>\.ssh\id_ed25519.pub` | **公開鍵** → Linux 側に登録 |
+
+### 2. 鍵の確認（Windows）
+
+```powershell
+# 秘密鍵・公開鍵の存在確認
+Test-Path "$env:USERPROFILE\.ssh\id_ed25519"
+Test-Path "$env:USERPROFILE\.ssh\id_ed25519.pub"
+
+# 公開鍵の内容表示（1 行。先頭は ssh-ed25519 など）
+Get-Content "$env:USERPROFILE\.ssh\id_ed25519.pub"
+
+# フィンガープリント確認（Linux 側表示と照合するときに使う）
+ssh-keygen -l -f "$env:USERPROFILE\.ssh\id_ed25519.pub"
+```
+
+`settings.yaml` には **秘密鍵（拡張子なし）** のパスを書きます。公開鍵（`.pub`）ではありません。
+
+```yaml
+hosts:
+  - name: host01
+    address: 192.168.1.10
+    user: testuser
+    key: C:\Users\<ユーザ>\.ssh\id_ed25519   # 例
+```
+
+### 3. Linux 実機への公開鍵登録
+
+Linux にログインできる状態で、接続ユーザの `authorized_keys` に追記します。
+
+```bash
+# Linux 実機上（例）
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+# Windows で表示した .pub の 1 行を貼り付け
+echo 'ssh-ed25519 AAAA...コメント' >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+```
+
+Windows から公開鍵を送る例:
+
+```powershell
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh testuser@192.168.1.10 "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+```
+
+（初回はパスワードログインが必要な場合があります。登録後は公開鍵のみで接続します。）
+
+### 4. 接続確認（ツール実行前）
+
+```powershell
+ssh -i "$env:USERPROFILE\.ssh\id_ed25519" -o BatchMode=yes testuser@192.168.1.10 "echo SSH_OK"
+```
+
+| 結果 | 意味 |
+|---|---|
+| `SSH_OK` と表示 | 公開鍵認証成功。ツール実行可能 |
+| `Permission denied (publickey)` | 公開鍵未登録・ユーザ名違い・秘密鍵パス違い |
+| `Host key verification failed` | known_hosts の不一致。下記参照 |
+| タイムアウト | ネットワーク・FW・SSH サービス未起動 |
+
+初回接続でホスト鍵確認が出る場合:
+
+```powershell
+ssh -i "$env:USERPROFILE\.ssh\id_ed25519" -o StrictHostKeyChecking=accept-new testuser@192.168.1.10 "echo SSH_OK"
+```
+
+### 5. よくある間違い
+
+- `key` に `.pub` を指定している → **秘密鍵** を指定する
+- Linux の `sshd` が公開鍵認証を許可していない → `/etc/ssh/sshd_config` で `PubkeyAuthentication yes` を確認
+- 秘密鍵の権限が緩い（Linux からマウントした鍵など）→ Windows では通常問題になりにくいが、OpenSSH クライアントは厳しめにチェックする場合あり
+- 接続先 IP の誤り（WSL は `localhost` ではなく `wsl hostname -I` の IP）
 
 ## 使い方
 
@@ -80,7 +175,7 @@ Linux 実機の代わりに WSL を使った動作確認が可能です。
 bash /mnt/c/Users/<Windowsユーザ>/Documents/work/log/scripts/setup_wsl_test.sh
 ```
 
-Windows 側で `config/settings.yaml` の `address` を `wsl hostname -I` の IP、`user` を `wsl whoami` の結果に合わせ、秘密鍵を `key` に指定して `range` を実行します。
+Windows 側で `config/settings.yaml` の `address` を `wsl hostname -I` の IP、`user` を `wsl whoami` の結果に合わせ、`key` に Windows の秘密鍵パス（例: `C:\Users\<ユーザ>\.ssh\id_ed25519`）を指定して `range` を実行します。公開鍵登録は `scripts/setup_wsl_test.sh` が行います。
 
 ## テスト
 
